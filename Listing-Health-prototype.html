@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listing Health – Problem breakdown prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--color-accent-primary:#E4F52A;--color-bg-neutral:#eef1f3}
+body{margin:0;font-family:"IBM Plex Sans",sans-serif;font-size:13px;color:#0c181f}
+a{color:#0c181f}a:hover{color:#074159}
+button{font-family:inherit;cursor:pointer}
+.row:hover{background:#f3f6f8}
+.ghost:hover{background:var(--color-bg-neutral,#eef1f3)}
+.mono{font-family:"IBM Plex Mono",monospace}
+@keyframes spin{to{transform:rotate(360deg)}}.spin{animation:spin .8s linear infinite}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}}.fade{animation:fadein .35s ease}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#074159;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="tpl">
+<div style="min-height:100vh;display:flex;background:#dce2e5;box-sizing:border-box">
+<nav aria-label="Main" style="width:44px;flex:none;display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0">
+<div style="width:26px;height:26px;border-radius:7px;background:#074159;color:#e4f52a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">p</div>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:28px"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"></path></svg>
+<div style="width:30px;height:30px;border-radius:50%;background:#cfe0ea;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#074159" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg></div>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle><path d="M2 3h3l3 12h11l2-8H6"></path></svg>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"></circle><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8"></path></svg>
+</nav>
+
+<main style="flex:1 1 560px;min-width:0;margin:6px 0;background:#f5f7f8;border-radius:12px;padding:24px 24px 48px;box-sizing:border-box">
+<div style="max-width:{{ wrapMax }};margin:0 auto">
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+<div>
+<h1 style="margin:0;font-size:22px;font-weight:400">Listing Health</h1>
+<div style="margin-top:6px;color:#354957">Dec 9, 2026 · Last checked {{ checkedAt }}</div>
+</div>
+<button class="ghost" aria-label="Refresh" onClick="{{ refreshList }}" style="border:0;background:none;padding:6px;border-radius:6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"></path></svg></button>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+<section style="flex:1 1 400px;background:#fff;border:1px solid #d0dbe2;border-radius:12px;padding:14px 14px 12px">
+<h2 style="margin:0 0 6px;font-size:16px;font-weight:400">Open problems</h2>
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px">
+<div><div><span style="font-size:28px">{{ openCount }}</span> <span style="color:#354957">problems</span></div><div style="font-size:12px;color:#354957"><span style="color:#c53015">▲ +3</span> vs 469 last week</div></div>
+<div style="border-left:1px solid #d0dbe2;padding-left:12px"><div><span style="font-size:28px">29,782</span> <span style="color:#354957">SKUs</span></div><div style="font-size:12px;color:#354957"><span style="color:#c53015">▲ +2,097</span> vs 27,685 last week</div></div>
+<svg role="img" aria-label="Open problems trend, weeks 44 to 50" width="130" height="44" viewBox="0 0 130 44"><rect x="70" y="18" width="10" height="10" fill="#dbe4ea"></rect><rect x="95" y="16" width="10" height="12" fill="#dbe4ea"></rect><path d="M75 4L90 16L105 18L122 16" fill="none" stroke="#354957" stroke-width="1.5"></path><rect x="118" y="12" width="8" height="8" fill="none" stroke="#c53015" stroke-width="2"></rect><text x="6" y="40" font-size="9" fill="#6b7c87">W44</text><text x="38" y="40" font-size="9" fill="#6b7c87">W46</text><text x="70" y="40" font-size="9" fill="#6b7c87">W48</text><text x="104" y="40" font-size="9" fill="#6b7c87">W50</text></svg>
+</div>
+</section>
+<section style="flex:1 1 400px;background:#fff;border:1px solid #d0dbe2;border-radius:12px;padding:14px">
+<h2 style="margin:0;font-size:16px;font-weight:400">Listing coverage</h2>
+<div style="display:grid;grid-template-columns:80px minmax(0,1fr) 44px 40px 48px;gap:6px 8px;align-items:center;font-size:12px;margin-top:4px">
+<span></span><span></span><span style="text-align:right;color:#354957">Healthy</span><span style="text-align:right;color:#354957">Issues</span><span style="text-align:right;color:#354957">Blocked</span>
+<span>● Amazon.de</span><div style="display:flex;height:4px;gap:2px"><div style="width:69%;background:var(--color-icon-success,#2f8a3d)"></div><div style="width:5%;background:var(--color-icon-warning,#c86a00)"></div><div style="width:26%;background:var(--color-icon-alert,#c53015)"></div></div><b style="text-align:right;color:#2f7a35">45,129</b><b style="text-align:right;color:#b35a00">3,454</b><b style="text-align:right;color:#c53015">16,811</b>
+<span>● Amazon.uk</span><div style="display:flex;height:4px;gap:2px"><div style="width:20%;background:var(--color-icon-success,#2f8a3d)"></div><div style="width:80%;background:var(--color-icon-alert,#c53015)"></div></div><b style="text-align:right;color:#2f7a35">8</b><b style="text-align:right;color:#b35a00">0</b><b style="text-align:right;color:#c53015">32</b>
+</div>
+</section>
+</div>
+
+<div role="tablist" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:14px;border-bottom:1px solid #d0dbe2">
+<sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="4">
+<button role="tab" onClick="{{ tab.pick }}" style="background:none;border:0;padding:8px 18px;font-size:13px;margin-bottom:-1px;{{ tab.style }}">{{ tab.label }} <b>{{ tab.n }}</b></button>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<label style="flex:1 1 300px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #c2ced6;border-radius:6px;padding:0 12px;height:34px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-5-5"></path></svg><input aria-label="Search by problem, ID or SKU" placeholder="Search by problem, ID or SKU" value="{{ q }}" onChange="{{ onQ }}" style="border:0;outline:0;flex:1;font:inherit;background:none"></label>
+<label style="flex:0 1 140px;display:flex;flex-direction:column;background:#fff;border:1px solid #c2ced6;border-radius:6px;padding:2px 10px 0"><span style="font-size:10px;color:#354957">Marketplace</span><select value="{{ market }}" onChange="{{ onMarket }}" style="border:0;font:inherit;background:none;outline:0"><option>All</option><option>Amazon.de</option><option>Amazon.uk</option></select></label>
+<label style="flex:0 1 140px;display:flex;flex-direction:column;background:#fff;border:1px solid #c2ced6;border-radius:6px;padding:2px 10px 0"><span style="font-size:10px;color:#354957">Severity</span><select style="border:0;font:inherit;background:none;outline:0"><option>All</option><option>Blocking</option></select></label>
+</div>
+
+<div style="background:#fff;border-radius:12px;margin-top:10px;padding:8px 0 4px;overflow-x:auto">
+<div style="display:flex;justify-content:flex-end;align-items:center;gap:14px;padding:0 12px 8px;font-size:11px;color:#354957"><span>Results per page <b style="font-weight:400;border:1px solid #c2ced6;border-radius:6px;padding:4px 18px 4px 10px;margin-left:6px">50</b></span><span>1 – {{ rowCount }} of {{ openCount }}</span></div>
+<x-table style="width:100%;min-width:760px;border-collapse:collapse;font-size:12px">
+<x-thead><x-tr style="text-align:left;color:#0c181f;border-bottom:1px solid #d0dbe2"><x-th style="width:40px;padding:8px 12px"><input type="checkbox" aria-label="Select all problems"></x-th><x-th style="font-weight:400">Problem</x-th><x-th style="font-weight:400">Severity</x-th><x-th style="font-weight:400">Status</x-th><x-th style="font-weight:400;text-align:right">Affected SKUs</x-th><x-th style="font-weight:400;padding-left:24px">Marketplace</x-th><x-th style="font-weight:400">Open</x-th><x-th></x-th></x-tr></x-thead>
+<x-tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<x-tr class="row" onClick="{{ r.open }}" style="border-bottom:1px solid #e3e9ed;cursor:pointer">
+<x-td style="padding:5px 12px"><input type="checkbox" aria-label="Select problem" checked="{{ r.sel }}" onClick="{{ r.toggle }}" onChange="{{ r.noop }}"></x-td>
+<x-td><div>{{ r.t }}</div><div style="font-size:10px;color:#4a5b66">{{ r.prod }} products · P-{{ r.id }}</div></x-td>
+<x-td><span style="background:#fbd5cf;color:#9d1f0c;border-radius:5px;padding:2px 6px;font-size:11px;font-weight:500">Blocking</span></x-td>
+<x-td><span style="color:{{ r.dot }}">●</span> {{ r.status }}</x-td>
+<x-td style="text-align:right">{{ r.skus }}</x-td>
+<x-td style="padding-left:24px">{{ r.m }}</x-td>
+<x-td>{{ r.age }}</x-td>
+<x-td style="padding-right:12px;text-align:right"><a href="#" onClick="{{ r.open }}" aria-label="Open problem" style="text-decoration:none;font-size:16px">›</a></x-td>
+</x-tr>
+</sc-for>
+</x-tbody>
+</x-table>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><div style="padding:32px;text-align:center;color:#4a5b66">No problems in this view.</div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;color:#354957;font-size:12px">
+<a href="#" onClick="{{ toList }}" style="text-decoration:none">← Back to Listing health</a>
+<div style="display:flex;align-items:center;gap:6px"><button class="ghost" aria-label="Previous problem" onClick="{{ prev }}" style="border:0;background:none;padding:4px 6px;border-radius:4px">‹</button><span style="font-size:10px">{{ pos }} of 474</span><button class="ghost" aria-label="Next problem" onClick="{{ next }}" style="border:0;background:none;padding:4px 6px;border-radius:4px">›</button></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:12px">
+<div style="flex:1 1 400px">
+<h1 style="margin:0;font-size:20px;font-weight:400">{{ cur.title }}</h1>
+<div style="margin-top:6px;font-size:12px">P-{{ cur.id }} · {{ cur.short }}</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;position:relative">
+<button class="ghost" aria-label="Refresh problem" onClick="{{ refreshDetail }}" style="border:0;background:none;padding:4px;border-radius:6px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"></path></svg></button>
+<span style="background:#fbd5cf;color:#9d1f0c;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500">Blocking</span>
+<span style="border:1px solid #6b7c87;border-radius:6px;padding:1px 8px;font-size:12px;color:{{ statusColor }}">{{ status }}</span>
+<button class="ghost" aria-label="More actions" onClick="{{ toggleMenu }}" style="border:0;background:none;padding:4px 6px;border-radius:6px;font-size:16px;line-height:1">⋮</button>
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" style="position:absolute;right:0;top:30px;background:#fff;border:1px solid #d0dbe2;border-radius:8px;box-shadow:0 6px 16px rgba(22,30,36,.14);padding:4px;min-width:170px;z-index:5">
+<button role="menuitem" class="ghost" onClick="{{ ignore }}" style="display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;font-size:13px">{{ ignoreLabel }}</button>
+</div>
+</sc-if>
+</div>
+</div>
+
+<sc-if value="{{ showSolvedNote }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top:12px;background:var(--color-surface-success,#eaf6ec);border:1px solid var(--color-border-success,#b9dfc0);color:var(--color-text-success,#1d5a27);border-radius:8px;padding:10px 14px">This problem is marked as {{ status }}. It moves to the Closed tab of Listing health.</div>
+</sc-if>
+
+<section style="margin-top:20px;background:#fff;border:1px solid #d0dbe2;border-radius:12px;padding:14px 30px 12px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #d0dbe2">
+<span style="background:#fbd5cf;color:#9d1f0c;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:500">Blocking</span>
+<span style="font-size:10px;color:#354957">{{ cur.m }} error {{ d.code }}</span><span style="font-size:12px">{{ d.text }}</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:10px;font-size:12px">
+<div><div style="font-size:10px;color:#354957">Marketplace</div>{{ cur.m }}</div>
+<div><div style="font-size:10px;color:#354957">Detected</div>{{ d.detected }}</div>
+<div><div style="font-size:10px;color:#354957">Last update</div>{{ lastUpdate }}</div>
+<div><div style="font-size:10px;color:#354957">Affected SKUs</div>{{ cur.skus }}</div>
+<div><div style="font-size:10px;color:#354957">Status</div><span style="color:{{ statusColor }}">●</span> {{ status }}</div>
+</div>
+<button onClick="{{ toggleSkus }}" aria-expanded="{{ skusOpen }}" style="margin-top:12px;border:0;background:{{ skuBtnBg }};border-radius:14px;padding:4px 12px;font-size:11px;font-weight:500;color:#0c181f">{{ skuBtnLabel }} ({{ cur.skus }}) {{ skuChevron }}</button>
+
+<sc-if value="{{ skusOpen }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ hasSkuList }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:10px">
+<label style="flex:0 1 250px;display:flex;align-items:center;gap:8px;border:1px solid #c2ced6;border-radius:4px;padding:0 12px;height:30px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-5-5"></path></svg><input aria-label="Search these SKUs" placeholder="Search these SKUs" value="{{ skuQ }}" onChange="{{ onSkuQ }}" style="border:0;outline:0;flex:1;font:inherit"></label>
+<div style="display:flex;align-items:center;gap:14px;font-size:10px;color:#354957">
+<span>Results per page <b style="font-weight:400;border:1px solid #c2ced6;border-radius:6px;padding:4px 18px 4px 10px;margin-left:6px">10</b></span><span>1 – {{ skuCount }} of {{ skuCount }}</span>
+<button class="ghost" aria-label="Download SKU list" onClick="{{ download }}" style="border:0;background:none;padding:4px;border-radius:4px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"></path></svg></button>
+</div>
+</div>
+<sc-if value="{{ downloaded }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;color:#354957;margin-top:6px">CSV export started ({{ skuCount }} SKUs).</div></sc-if>
+<div style="overflow-x:auto;margin-top:8px">
+<x-table style="width:100%;min-width:620px;border-collapse:collapse;font-size:11px">
+<x-thead><x-tr style="text-align:left;border-bottom:1px solid #d0dbe2"><x-th style="width:40px;padding:8px 12px"><input type="checkbox" aria-label="Select all SKUs" checked="{{ allSkus }}" onChange="{{ toggleAllSkus }}"></x-th><x-th style="font-weight:500">SKU</x-th><x-th style="font-weight:500">Variant</x-th><x-th style="font-weight:500">ASIN</x-th><x-th style="font-weight:500">{{ cur.m }} error</x-th><x-th style="font-weight:500">Status</x-th></x-tr></x-thead>
+<x-tbody>
+<sc-for list="{{ skuRows }}" as="k" hint-placeholder-count="8">
+<x-tr style="border-bottom:1px solid #b9c8d2">
+<x-td style="padding:6px 12px"><input type="checkbox" aria-label="Select SKU" checked="{{ k.sel }}" onChange="{{ k.toggle }}"></x-td>
+<x-td><sc-if value="{{ k.linked }}" hint-placeholder-val="{{ true }}"><a href="#" style="font-weight:500">{{ k.sku }}</a></sc-if><sc-if value="{{ k.plain }}" hint-placeholder-val="{{ false }}">{{ k.sku }}</sc-if></x-td>
+<x-td>{{ k.variant }}</x-td><x-td>{{ k.asin }}</x-td><x-td>{{ k.err }}</x-td>
+<x-td style="color:#c53015">Suppressed</x-td>
+</x-tr>
+</sc-for>
+</x-tbody>
+</x-table>
+</div>
+</sc-if>
+<sc-if value="{{ noSkuList }}" hint-placeholder-val="{{ false }}"><div style="margin-top:10px;color:#4a5b66;font-size:12px">[SKU list for this problem not captured in the prototype]</div></sc-if>
+</sc-if>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:flex-start">
+<div style="flex:1 1 500px;min-width:0;display:flex;flex-direction:column;gap:8px">
+
+<section aria-label="Further investigation" style="background:#fff;border:1px solid #d0dbe2;border-radius:12px;padding:10px 12px">
+<sc-if value="{{ invIdle }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+<div style="width:32px;height:32px;flex:none;border-radius:50%;background:#e6eff4;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#074159" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="6"></circle><path d="M20 20l-5.6-5.6M19 3v4M17 5h4"></path></svg></div>
+<div style="flex:none"><h2 style="margin:0;font-size:14px;font-weight:500">Further investigation</h2><div style="font-size:11px;color:#4a5b66;margin-top:2px">Takes a few minutes</div></div>
+<button onClick="{{ startInv }}" style="margin-left:8px;min-height:36px;padding:0 24px;border:0;border-radius:18px;background:var(--color-accent-primary,#e4f52a);color:#074159;font-size:13px;font-weight:600">Start</button>
+</div>
+</sc-if>
+<sc-if value="{{ invRunning }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+<span class="spin" aria-hidden="true" style="width:18px;height:18px;border-radius:50%;border:2px solid #d0dbe2;border-top-color:#074159;box-sizing:border-box;flex:none"></span>
+<div style="flex:1 1 240px"><h2 style="margin:0;font-size:14px;font-weight:500">Further investigation running</h2><div role="status" style="font-size:12px;color:#354957;margin-top:2px">Step {{ invStepNo }} of 4 · {{ invStepLabel }}</div></div>
+<sc-if value="{{ panelClosed }}" hint-placeholder-val="{{ false }}"><button class="ghost" onClick="{{ openPanel }}" style="border:1px solid #c2ced6;background:#fff;border-radius:16px;padding:7px 14px;font-size:12px">Show progress</button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ invDone }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f7a35" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 12l3 3 5-6"></path></svg>
+<div style="flex:1 1 240px"><h2 style="margin:0;font-size:14px;font-weight:500">Further investigation finished</h2><div style="font-size:12px;color:#354957;margin-top:2px">{{ invDoneText }}</div></div>
+<sc-if value="{{ panelClosed }}" hint-placeholder-val="{{ false }}"><button onClick="{{ openPanel }}" style="border:0;background:var(--color-accent-primary,#e4f52a);color:#074159;border-radius:16px;padding:8px 16px;font-size:12px;font-weight:600">View findings</button></sc-if>
+<button class="ghost" onClick="{{ startInv }}" style="border:1px solid #c2ced6;background:#fff;border-radius:16px;padding:7px 14px;font-size:12px">Run again</button>
+</div>
+</sc-if>
+</section>
+
+<section style="background:#fff;border:1px solid #d0dbe2;border-radius:12px;padding:12px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+<h2 style="margin:0;font-size:16px;font-weight:400">Steps for you</h2>
+<div style="display:flex;align-items:center;gap:8px;font-size:10px;color:#354957"><span style="font-size:12px;color:#0c181f"><span style="color:{{ statusColor }}">●</span> {{ status }}</span><div style="width:76px;height:3px;background:#e3e9ed;border-radius:2px"><div style="height:3px;border-radius:2px;background:#074159;width:{{ progressPct }}"></div></div>{{ doneCount }} of {{ stepCount }} steps done.</div>
+</div>
+<sc-if value="{{ planApplied }}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="margin-top:10px;background:var(--color-surface-active,#eaf3fb);color:var(--color-text-active,#0b3a66);border-radius:6px;padding:6px 8px;font-size:11px">Plan updated from the further investigation ({{ invStarted }}).</div>
+</sc-if>
+<sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+<div style="margin-top:10px;background:#f8d8a8;color:#8a3b00;border-radius:6px;padding:6px 8px;font-size:11px"><b>{{ doneCount }} of {{ stepCount }} steps done.</b> {{ remainText }}</div>
+</sc-if>
+<sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:10px;background:var(--color-surface-success,#eaf6ec);color:var(--color-text-success,#1d5a27);border-radius:6px;padding:6px 8px;font-size:11px"><b>All steps done.</b> Mark the problem as solved once Amazon confirms the fix.</div>
+</sc-if>
+
+<sc-for list="{{ steps }}" as="stp" hint-placeholder-count="1">
+<div class="fade" style="margin-top:8px;border:1px solid #d0dbe2;border-radius:8px;padding:10px 6px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:0 0 0 2px">
+<div style="font-size:12px"><span style="margin-right:6px">{{ stp.no }}</span><b style="font-weight:500;{{ stp.titleStyle }}">{{ stp.title }}</b></div>
+<button class="ghost" aria-label="{{ stp.toggleLabel }}" onClick="{{ stp.toggleOpen }}" style="border:0;background:none;padding:2px 6px;border-radius:4px;font-size:16px;line-height:1;color:#354957">{{ stp.toggleIcon }}</button>
+</div>
+<sc-if value="{{ stp.open }}" hint-placeholder-val="{{ true }}">
+<div style="margin-top:8px;background:#f5f7f8;border-radius:4px;padding:6px 6px 8px"><div style="font-size:9px;color:#354957">Suggested action</div><div style="font-size:11px;margin-top:4px">{{ stp.action }}</div></div>
+<div style="margin-top:12px;padding-left:2px"><div style="font-size:9px;color:#354957">Where to fix it</div><div style="font-size:11px;margin-top:6px">{{ stp.area }} › <a href="#" style="font-weight:500">{{ stp.link }}</a></div><div style="font-size:9px;color:#354957;margin-top:6px">{{ stp.note }}</div>
+<label style="display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-size:11px;cursor:pointer"><input type="checkbox" checked="{{ stp.done }}" onChange="{{ stp.toggleDone }}"> Mark as done</label></div>
+</sc-if>
+</div>
+</sc-for>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:6px;border-top:1px solid #e3e9ed;font-size:9px;color:#354957">
+<span>{{ doneCount }} of {{ stepCount }} steps done.</span>
+<sc-if value="{{ canSolve }}" hint-placeholder-val="{{ false }}"><button onClick="{{ solve }}" style="border:0;background:var(--color-accent-primary,#e4f52a);color:#074159;border-radius:14px;padding:5px 14px;font-size:11px;font-weight:600">Mark as solved</button></sc-if>
+<sc-if value="{{ cannotSolve }}" hint-placeholder-val="{{ true }}"><button disabled style="border:0;background:#e3e9ed;color:#8c9ba5;border-radius:14px;padding:5px 14px;font-size:11px;cursor:not-allowed">{{ solveLabel }}</button></sc-if>
+</div>
+</section>
+</div>
+
+<sc-if value="{{ panelOpen }}" hint-placeholder-val="{{ false }}">
+<aside aria-label="Further investigation details" class="fade" style="flex:1 1 340px;max-width:420px;background:#fff;border:1px solid #d0dbe2;border-radius:12px;padding:14px 16px;box-sizing:border-box">
+<div style="display:flex;align-items:center;gap:8px">
+<h2 style="margin:0;font-size:16px;font-weight:400;flex:1">Further investigation</h2>
+<span style="border-radius:10px;padding:2px 8px;font-size:11px;{{ invBadgeStyle }}">{{ invBadge }}</span>
+<button class="ghost" aria-label="Close panel" onClick="{{ closePanel }}" style="border:0;background:none;padding:2px 6px;border-radius:4px;font-size:18px;line-height:1;color:#354957">×</button>
+</div>
+<div style="font-size:11px;color:#4a5b66;margin-top:4px">P-{{ cur.id }} · {{ invScope }} · started {{ invStarted }}</div>
+<ol style="list-style:none;margin:10px 0 0;padding:0">
+<sc-for list="{{ invSteps }}" as="st" hint-placeholder-count="4">
+<li style="display:flex;gap:10px;padding:10px 0;border-top:1px solid #eef2f5">
+<div style="width:20px;flex:none;padding-top:1px">
+<sc-if value="{{ st.done }}" hint-placeholder-val="{{ false }}"><svg aria-label="Done" role="img" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f7a35" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 12l3 3 5-6"></path></svg></sc-if>
+<sc-if value="{{ st.running }}" hint-placeholder-val="{{ false }}"><span class="spin" aria-label="Running" role="img" style="display:block;width:16px;height:16px;margin:1px;border-radius:50%;border:2px solid #d0dbe2;border-top-color:#074159;box-sizing:border-box"></span></sc-if>
+<sc-if value="{{ st.pending }}" hint-placeholder-val="{{ true }}"><span aria-label="Waiting" role="img" style="display:block;width:16px;height:16px;margin:1px;border-radius:50%;border:2px solid #d0dbe2;box-sizing:border-box"></span></sc-if>
+</div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:12px;font-weight:500;color:{{ st.color }}">{{ st.no }}. {{ st.label }}</span><sc-if value="{{ st.done }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;color:#6b7c87;flex:none">{{ st.time }}</span></sc-if></div>
+<sc-if value="{{ st.running }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;color:#4a5b66;margin-top:2px">{{ st.runningText }}</div></sc-if>
+<sc-if value="{{ st.done }}" hint-placeholder-val="{{ false }}"><ul class="fade" style="margin:4px 0 0;padding-left:16px;font-size:11px;color:#354957;line-height:1.5"><sc-for list="{{ st.lines }}" as="ln" hint-placeholder-count="2"><li>{{ ln }}</li></sc-for></ul></sc-if>
+</div>
+</li>
+</sc-for>
+</ol>
+<sc-if value="{{ invRunning }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:6px;font-size:11px;color:#4a5b66;display:flex;gap:6px;align-items:center"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4a5b66" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"></path></svg>You can leave this page. We notify you when the investigation is done.</div>
+</sc-if>
+<sc-if value="{{ invDone }}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="margin-top:8px;background:#f5f7f8;border-radius:8px;padding:12px">
+<h3 style="margin:0;font-size:13px;font-weight:500">What this means</h3>
+<p style="margin:6px 0 0;font-size:12px;line-height:1.5">{{ f.summary }}</p>
+<sc-if value="{{ hasPlan }}" hint-placeholder-val="{{ true }}">
+<div style="margin-top:12px;background:#f7fbd9;border:1px solid #d6e64a;border-radius:8px;padding:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#074159;display:flex;align-items:center;gap:6px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#074159" stroke-width="2.2" stroke-linecap="round"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"></path></svg>Suggested changes to your plan</h3>
+<ul style="margin:6px 0 0;padding-left:16px;font-size:12px;line-height:1.5"><sc-for list="{{ f.planChanges }}" as="c" hint-placeholder-count="3"><li>{{ c }}</li></sc-for></ul>
+<sc-if value="{{ planPending }}" hint-placeholder-val="{{ true }}">
+<p style="margin:12px 0 0;font-size:12px;font-weight:500">Do you want to update the plan with these findings?</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button onClick="{{ applyPlan }}" style="min-height:36px;border:0;background:var(--color-accent-primary,#e4f52a);color:#074159;border-radius:18px;padding:0 18px;font-size:12px;font-weight:600">Update plan</button><button class="ghost" onClick="{{ skipPlan }}" style="min-height:36px;border:1px solid #c2ced6;background:#fff;border-radius:18px;padding:0 16px;font-size:12px">Keep current plan</button></div>
+</sc-if>
+<sc-if value="{{ planApplied }}" hint-placeholder-val="{{ false }}"><p style="margin:12px 0 0;font-size:12px;color:var(--color-text-success,#1d5a27)">Plan updated. Steps for you now has {{ stepCount }} steps.</p></sc-if>
+<sc-if value="{{ planSkipped }}" hint-placeholder-val="{{ false }}"><p style="margin:12px 0 0;font-size:12px;color:#4a5b66">Plan kept as it is. <a href="#" onClick="{{ applyPlan }}">Update plan anyway</a></p></sc-if>
+</div>
+</sc-if>
+<p style="margin:12px 0 0;font-size:10px;color:#6b7c87">Summary written by AI from Amazon's response and your PlentyONE data. Check it before you act.</p>
+</div>
+</sc-if>
+</aside>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</main>
+
+<aside aria-label="Tools" style="width:44px;flex:none;display:flex;flex-direction:column;align-items:center;gap:16px;padding:14px 0">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-5-5"></path></svg>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#354957" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"></path></svg>
+<div style="width:30px;height:30px;border-radius:50%;background:#cfe0ea;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#074159" stroke-width="2"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"></path></svg></div>
+</aside>
+</div>
+</script>
+<script>
+// Minimal standalone renderer for the prototype template ({{holes}}, sc-if, sc-for, events)
+class DCLogic {
+  constructor(props) { this.props = props || {}; }
+  setState(u) {
+    const patch = typeof u === 'function' ? u(this.state) : u;
+    if (patch == null) return;
+    this.state = { ...this.state, ...patch };
+    scheduleRender();
+  }
+  forceUpdate() { scheduleRender(); }
+}
+
+const TABLE_TAGS = { 'x-table': 'table', 'x-thead': 'thead', 'x-tbody': 'tbody', 'x-tr': 'tr', 'x-td': 'td', 'x-th': 'th' };
+const HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
+const WHOLE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
+let comp, tplRoot, appEl, pending = false;
+
+function lookup(path, scope) {
+  path = path.trim();
+  if (path === 'true') return true;
+  if (path === 'false') return false;
+  if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+  let v = scope;
+  for (const part of path.split('.')) { if (v == null) return undefined; v = v[part]; }
+  return v;
+}
+const interp = (str, scope) => str.replace(HOLE, (_, p) => { const v = lookup(p, scope); return v == null ? '' : String(v); });
+
+function build(node, scope, out, path, ns) {
+  if (node.nodeType === 3) { out.push(document.createTextNode(interp(node.nodeValue, scope))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.tagName.toLowerCase();
+  const isSvg = ns || tag === 'svg';
+  const childNs = isSvg && tag !== 'foreignobject';
+  const kids = (sc, p) => { const arr = []; node.childNodes.forEach((c, i) => build(c, sc, arr, p + '.' + i, childNs)); return arr; };
+  if (tag === 'sc-if') {
+    if (lookup(WHOLE.exec(node.getAttribute('value'))[1], scope)) out.push(...kids(scope, path));
+    return;
+  }
+  if (tag === 'sc-for') {
+    const list = lookup(WHOLE.exec(node.getAttribute('list'))[1], scope) || [];
+    const as = node.getAttribute('as');
+    list.forEach((item, i) => out.push(...kids(Object.assign(Object.create(scope), { [as]: item, $index: i }), path + '[' + i + ']')));
+    return;
+  }
+  const el = isSvg ? document.createElementNS('http://www.w3.org/2000/svg', node.tagName) : document.createElement(TABLE_TAGS[tag] || tag);
+  let checked, value, events = [];
+  for (const { name, value: raw } of Array.from(node.attributes)) {
+    if (name.startsWith('hint-')) continue;
+    const whole = WHOLE.exec(raw);
+    if (name.startsWith('on')) { if (whole) events.push([name.slice(2), lookup(whole[1], scope)]); continue; }
+    if (name === 'checked') { checked = whole ? !!lookup(whole[1], scope) : true; continue; }
+    if (name === 'value') { value = whole ? lookup(whole[1], scope) : raw; continue; }
+    const v = whole ? lookup(whole[1], scope) : interp(raw, scope);
+    if (name === 'disabled') { el.disabled = true; continue; }
+    el.setAttribute(name, v == null ? '' : String(v));
+  }
+  kids(scope, path).forEach((c) => el.appendChild(c));
+  if (checked !== undefined) el.checked = checked;
+  if (value !== undefined) el.value = value == null ? '' : value;
+  if (tag === 'input' || tag === 'select') el.setAttribute('data-path', path);
+  for (const [ev, fn] of events) {
+    if (typeof fn !== 'function') continue;
+    let type = ev;
+    if (ev === 'change' && tag === 'input' && el.type !== 'checkbox' && el.type !== 'radio') type = 'input';
+    el.addEventListener(type, fn);
+  }
+  out.push(el);
+}
+
+function render() {
+  pending = false;
+  const a = document.activeElement, focusPath = a && a.getAttribute && a.getAttribute('data-path');
+  const sel = focusPath && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null;
+  const vals = comp.renderVals();
+  const out = [];
+  tplRoot.childNodes.forEach((c, i) => build(c, vals, out, String(i)));
+  appEl.replaceChildren(...out);
+  if (focusPath) {
+    const f = appEl.querySelector('[data-path="' + focusPath + '"]');
+    if (f) { f.focus(); if (sel) try { f.setSelectionRange(sel[0], sel[1]); } catch (e) {} }
+  }
+}
+function scheduleRender() { if (!pending) { pending = true; Promise.resolve().then(render); } }
+
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
+window.addEventListener('DOMContentLoaded', () => {
+  appEl = document.getElementById('app');
+  tplRoot = new DOMParser().parseFromString('<body>' + document.getElementById('tpl').textContent + '</body>', 'text/html').body;
+  comp = new Component({});
+  render();
+});
+
+</script>
+<script>
+
+const PROBLEMS = [
+  ['1719','Listings not buyable on Amazon.uk (2154 SKUs)',9,'2,154','Amazon.uk','27 d'],
+  ['1724','Listings not buyable on Amazon.de (11500 SKUs)',1166,'11,500','Amazon.de','27 d'],
+  ['1849','Amazon error 100632 on Amazon.de (887 SKUs)',98,'887','Amazon.de','27 d'],
+  ['1867','Brand approval required (5665) on Amazon.de (939 SKUs)',123,'939','Amazon.de','27 d'],
+  ['1871','Brand approval required (18299) on Amazon.de (352 SKUs)',48,'352','Amazon.de','27 d'],
+  ['1880','Price rejected by Amazon (18701) on Amazon.de (323 SKUs)',28,'323','Amazon.de','27 d'],
+  ['1881','Amazon error 13013 on Amazon.de (1807 SKUs)',121,'1,807','Amazon.de','27 d'],
+  ['1893','Price rejected by Amazon (19038) on Amazon.de (325 SKUs)',35,'325','Amazon.de','27 d'],
+  ['1895','Amazon error 8541 on Amazon.de (3487 SKUs)',385,'3,487','Amazon.de','27 d'],
+  ['1931','Price rejected by Amazon (18155) on Amazon.de (1095 SKUs)',155,'1,095','Amazon.de','27 d'],
+  ['1936','Product identifier (GTIN) problem (19098) on Amazon.de (340 SKUs)',20,'340','Amazon.de','27 d'],
+  ['1937','Price rejected by Amazon (18639) on Amazon.de (1034 SKUs)',136,'1,034','Amazon.de','27 d'],
+  ['1939','Amazon error 8115 on Amazon.de (847 SKUs)',107,'847','Amazon.de','27 d'],
+  ['1940','Amazon error 18570 on Amazon.de (22 SKUs)',4,'22','Amazon.de','27 d'],
+  ['1953','Price rejected by Amazon (18555) on Amazon.de (12 SKUs)',2,'12','Amazon.de','27 d'],
+  ['1959','Amazon error 8572 on Amazon.de (255 SKUs)',21,'255','Amazon.de','27 d'],
+  ['3657','Required attribute item_name missing on Amazon.de (8 SKUs)',3,'8','Amazon.de','27 d'],
+  ['4418','Amazon error 18146 on Amazon.de (12 SKUs)',2,'12','Amazon.de','26 d'],
+  ['5281','Listings not buyable on Amazon.de (8225 SKUs)',986,'8,225','Amazon.de','23 d']
+].map(([id,t,prod,skus,m,age]) => ({ id, t, prod, skus, m, age, short: t.split(' on Amazon')[0], title: t + ', ' + prod + ' products' }));
+
+const DETAILS = {
+  '3657': {
+    code: '90220', text: '„Titel“ ist erforderlich, fehlt jedoch.', detected: '27 d ago', updated: 'Nov 16, 2026, 12:47 PM',
+    step: 'Add missing item_name', action: 'Enter item_name in your item data or in the attribute mapping, then export the 8 items again.',
+    where: 'Hosen', whereNote: 'Catalog unknown for 3 items.',
+    skus: [
+      ['4021642105133_mfn','NEW-488036','B07NJGTF1V',true],['4021642139398_mfn','NEW-430288','B01CGFALUA',true],
+      ['4021642139626_mfn','NEW-430319','B01CGFALZK',true],['4061972549955_mfn','','B01CGFALZK',false],
+      ['4064772099750_mfn','21664783','B07NJGTF1V',true],['4064772100135_mfn','21664683','B01CGFALUA',true],
+      ['4064772100180_mfn','21664698','B01CGFALZK',true],['P890034822_mfn','','B0CSGD1SDJ',false]
+    ]
+  }
+};
+const GENERIC = { code: '[code]', text: '[Amazon error message]', detected: '27 d ago', updated: '[last update]', step: '[Step title]', action: '[Suggested action not captured in the prototype]', where: '[Catalog]', whereNote: '', skus: null };
+const COLORS = { Open: '#0c181f', Solved: '#2f7a35', Ignored: '#6b7c87' };
+
+const INV_LABELS = ['Querying Amazon for further details', 'Checking catalog mapping', 'Checking item data (PIM)', 'Summarizing the findings for you'];
+const INV_RUNNING = ['Asking Amazon for issues, attributes and product type…', 'Comparing Amazon attributes with your catalog mapping…', 'Reading item data of the affected variations…', 'AI is combining the answers into a summary…'];
+const INV_MS = [2200, 1800, 1800, 2600];
+const INV_TIMES = ['2.2 s', '1.8 s', '1.8 s', '2.6 s'];
+
+const FINDINGS = {
+  '3657': {
+    lines: [
+      ['1 request (searchListingsItems) for 8 of 8 SKUs', 'All 8 SKUs report issue 90220: item_name is required but not supplied', 'Category MISSING_ATTRIBUTE · listing suppressed on Amazon.de'],
+      ['6 SKUs belong to catalog Hosen (product type PANTS)', 'item_name is mapped to Name 1 (German), so the mapping is fine', '2 SKUs have no PlentyONE item, so no catalog applies'],
+      ['6 variations of 3 items checked', 'Name 1 (German) is empty on all 6, so the export sends no item_name', 'All other required attributes have values'],
+      ['Combined the Amazon response, catalog mapping and item data']
+    ],
+    doneText: 'Catalog mapping is fine. 6 variations have no German item name.',
+    summary: 'Your catalog mapping is fine. Amazon suppresses these listings because Name 1 (German) is empty on 6 variations, so the export sends no title. The other 2 SKUs are not linked to a PlentyONE item and need a separate decision.',
+    planChanges: ['Replace “Add missing item_name” with “Fill in Name 1 (German) for 6 variations”', 'Add “Decide on 2 SKUs without a PlentyONE item”', 'Add “Export the items to Amazon again”'],
+    plan: [
+      { k: 'n1', title: 'Fill in Name 1 (German) for 6 variations', action: 'Catalog Hosen sends Name 1 (German) to Amazon as item_name. Add a German name to the 6 variations.', area: 'Items', link: 'NEW-488036, NEW-430288 +4 more', note: 'Affects 6 of 8 SKUs.' },
+      { k: 'n2', title: 'Decide on 2 SKUs without a PlentyONE item', action: '4061972549955_mfn and P890034822_mfn exist on Amazon but are not linked to an item. Link them to an item or close the listings on Amazon.', area: 'Listing view', link: 'Amazon.de', note: 'Affects 2 of 8 SKUs.' },
+      { k: 'n3', title: 'Export the items to Amazon again', action: 'After step 1, export the 6 variations again. Listing Health picks up Amazon’s response automatically.', area: 'Catalog', link: 'Hosen', note: '' }
+    ]
+  }
+};
+const GENERIC_FINDINGS = {
+  lines: [['[Amazon response for up to 20 SKUs]'], ['[Catalog mapping check]'], ['[Item data check]'], ['[Summary step]']],
+  doneText: '[Short result]', summary: '[AI summary of the findings]', planChanges: [], plan: null
+};
+
+class Component extends DCLogic {
+  state = { view: 'detail', idx: 16, skusOpen: false, skuQ: '', skuSel: {}, done: {}, closedSteps: {}, status: {}, menu: false, tab: 'open', q: '', market: 'All', rowSel: {}, refreshed: {}, checkedAt: '1:45 PM', downloaded: false, inv: {}, plan: {}, panel: false };
+  timers = [];
+
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+
+  startInv(id) {
+    const run = Date.now();
+    const started = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    this.setState((prev) => ({ panel: true, inv: { ...prev.inv, [id]: { phase: 0, run, started } }, plan: { ...prev.plan, [id]: 'pending' } }));
+    let t = 0;
+    INV_MS.forEach((ms, k) => {
+      t += ms;
+      this.timers.push(setTimeout(() => this.setState((prev) => {
+        const cur = prev.inv[id];
+        if (!cur || cur.run !== run) return null;
+        return { inv: { ...prev.inv, [id]: { ...cur, phase: k + 1 } } };
+      }), t));
+    });
+  }
+
+  renderVals() {
+    const s = this.state, set = (o) => this.setState(o);
+    const statusOf = (id) => s.status[id] || 'Open';
+    const closedN = Object.keys(s.status).length;
+    const openTo = (i) => set({ view: 'detail', idx: i, skusOpen: false, menu: false, skuQ: '', downloaded: false, panel: !!s.inv[PROBLEMS[i].id] });
+
+    const tabs = [['open', 'Open', 472 - closedN], ['await', 'Awaiting manual check', 0], ['closed', 'Closed', 18 + closedN], ['act', 'Activated, not listed yet', 2]]
+      .map(([k, label, n]) => ({ label, n, pick: () => set({ tab: k }), style: k === s.tab ? 'border-bottom:2px solid #074159;color:#0c181f;font-weight:500' : 'border-bottom:2px solid transparent;color:#4a5b66' }));
+
+    const q = s.q.trim().toLowerCase();
+    const rows = PROBLEMS.map((p, i) => ({ p, i })).filter(({ p }) => {
+      const st = statusOf(p.id);
+      if (s.tab === 'open' && st !== 'Open') return false;
+      if (s.tab === 'closed' && st === 'Open') return false;
+      if (s.tab === 'await' || s.tab === 'act') return false;
+      if (s.market !== 'All' && p.m !== s.market) return false;
+      return !q || p.t.toLowerCase().includes(q) || ('p-' + p.id).includes(q);
+    }).map(({ p, i }) => ({ ...p, status: statusOf(p.id), dot: COLORS[statusOf(p.id)], sel: !!s.rowSel[p.id],
+      open: (e) => { if (e && e.preventDefault) e.preventDefault(); openTo(i); },
+      toggle: (e) => { e.stopPropagation(); set({ rowSel: { ...s.rowSel, [p.id]: !s.rowSel[p.id] } }); }, noop: () => {} }));
+
+    const cur = PROBLEMS[s.idx];
+    const d = DETAILS[cur.id] || GENERIC;
+    const f = FINDINGS[cur.id] || GENERIC_FINDINGS;
+    const status = statusOf(cur.id);
+    const sq = s.skuQ.trim().toLowerCase();
+    const skuRows = (d.skus || []).filter(([sku, v, asin]) => !sq || (sku + ' ' + v + ' ' + asin).toLowerCase().includes(sq))
+      .map(([sku, variant, asin, linked]) => ({ sku, variant, asin, linked, plain: !linked, err: d.code, sel: !!s.skuSel[sku],
+        toggle: () => set({ skuSel: { ...s.skuSel, [sku]: !s.skuSel[sku] } }) }));
+    const allSkus = skuRows.length > 0 && skuRows.every((k) => k.sel);
+
+    // Investigation
+    const inv = s.inv[cur.id];
+    const phase = inv ? inv.phase : -1;
+    const invRunning = !!inv && phase < 4, invDone = !!inv && phase >= 4;
+    const nSkus = parseInt(String(cur.skus).replace(/,/g, ''), 10) || 0;
+    const invScope = nSkus <= 20 ? 'Checks all ' + nSkus + ' SKUs' : 'Checks 20 of ' + cur.skus + ' SKUs';
+    const invSteps = INV_LABELS.map((label, k) => ({ no: k + 1, label, done: !!inv && phase > k, running: !!inv && phase === k, pending: !inv || phase < k,
+      lines: f.lines[k], time: INV_TIMES[k], runningText: INV_RUNNING[k], color: inv && phase >= k ? '#0c181f' : '#6b7c87' }));
+    const planState = s.plan[cur.id];
+    const planApplied = planState === 'applied' && !!f.plan;
+
+    // Steps
+    const base = [{ k: 's1', title: d.step, action: d.action, area: 'Catalog', link: d.where, note: d.whereNote }];
+    const stepDefs = planApplied ? f.plan : base;
+    const key = (k) => cur.id + ':' + k;
+    const steps = stepDefs.map((st, i) => {
+      const done = !!s.done[key(st.k)], open = !s.closedSteps[key(st.k)];
+      return { ...st, no: i + 1, done, open, titleStyle: done ? 'text-decoration:line-through;color:#6b7c87' : '',
+        toggleIcon: open ? '×' : '+', toggleLabel: open ? 'Collapse step' : 'Expand step',
+        toggleOpen: () => set({ closedSteps: { ...s.closedSteps, [key(st.k)]: open } }),
+        toggleDone: () => set({ done: { ...s.done, [key(st.k)]: !done } }) };
+    });
+    const doneCount = steps.filter((x) => x.done).length, stepCount = steps.length;
+    const allDone = doneCount === stepCount;
+    const remain = stepCount - doneCount;
+
+    return {
+      isList: s.view === 'list', isDetail: s.view === 'detail',
+      wrapMax: s.view === 'detail' && s.panel ? '1240px' : '890px',
+      checkedAt: s.checkedAt, refreshList: () => set({ checkedAt: 'just now' }),
+      openCount: 472 - closedN, tabs, q: s.q, onQ: (e) => set({ q: e.target.value }), market: s.market, onMarket: (e) => set({ market: e.target.value }),
+      rows, rowCount: rows.length, noRows: rows.length === 0,
+      toList: (e) => { e.preventDefault(); set({ view: 'list', menu: false }); },
+      pos: s.idx + 1,
+      prev: () => s.idx > 0 && openTo(s.idx - 1), next: () => s.idx < PROBLEMS.length - 1 && openTo(s.idx + 1),
+      cur, d, f, status, statusColor: COLORS[status],
+      lastUpdate: s.refreshed[cur.id] ? 'Just now' : d.updated,
+      refreshDetail: () => set({ refreshed: { ...s.refreshed, [cur.id]: true } }),
+      menuOpen: s.menu, toggleMenu: () => set({ menu: !s.menu }),
+      ignoreLabel: status === 'Ignored' ? 'Reopen problem' : 'Ignore problem',
+      ignore: () => { const st = { ...s.status }; if (status === 'Ignored') delete st[cur.id]; else st[cur.id] = 'Ignored'; set({ status: st, menu: false }); },
+      showSolvedNote: status !== 'Open',
+      skusOpen: s.skusOpen, toggleSkus: () => set({ skusOpen: !s.skusOpen }),
+      skuBtnLabel: s.skusOpen ? 'Hide affected SKUs' : 'Show affected SKUs', skuChevron: s.skusOpen ? '▴' : '▾', skuBtnBg: s.skusOpen ? '#eef2f5' : 'transparent',
+      hasSkuList: !!d.skus, noSkuList: !d.skus,
+      skuQ: s.skuQ, onSkuQ: (e) => set({ skuQ: e.target.value }), skuRows, skuCount: skuRows.length, allSkus,
+      toggleAllSkus: () => { const n = { ...s.skuSel }; skuRows.forEach((k) => { n[k.sku] = !allSkus; }); set({ skuSel: n }); },
+      download: () => set({ downloaded: true }), downloaded: s.downloaded,
+
+      invIdle: !inv, invRunning, invDone, invScope, invSteps,
+      invStepNo: Math.min(phase + 1, 4), invStepLabel: INV_LABELS[Math.min(Math.max(phase, 0), 3)],
+      invStarted: inv ? inv.started : '', invDoneText: f.doneText,
+      invBadge: invDone ? 'Done' : 'Running', invBadgeStyle: invDone ? 'background:#e3f2e5;color:#1d5a27' : 'background:#e6eff4;color:#074159',
+      startInv: () => this.startInv(cur.id),
+      panelOpen: s.panel, panelClosed: !s.panel, openPanel: () => set({ panel: true }), closePanel: () => set({ panel: false }),
+      hasPlan: !!f.plan, planPending: planState === 'pending', planApplied, planSkipped: planState === 'skipped',
+      applyPlan: (e) => { if (e && e.preventDefault) e.preventDefault(); set({ plan: { ...s.plan, [cur.id]: 'applied' } }); },
+      skipPlan: () => set({ plan: { ...s.plan, [cur.id]: 'skipped' } }),
+
+      steps, doneCount, stepCount, isDone: allDone, notDone: !allDone,
+      remainText: remain === 1 ? '1 still needs your attention.' : remain + ' still need your attention.',
+      progressPct: Math.round((doneCount / stepCount) * 100) + '%',
+      canSolve: allDone && status === 'Open', cannotSolve: !(allDone && status === 'Open'),
+      solveLabel: status === 'Open' ? 'Mark as solved' : status,
+      solve: () => set({ status: { ...s.status, [cur.id]: 'Solved' } })
+    };
+  }
+}
+
+</script>
+</body>
+</html>
